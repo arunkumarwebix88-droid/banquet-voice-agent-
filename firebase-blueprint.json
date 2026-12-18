@@ -1,0 +1,262 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized banquet hall administrator record.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 200 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["admin", "manager"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "createdAt"]
+    },
+    "HallProfile": {
+      "title": "HallProfile",
+      "description": "Single banquet hall profile, capacity, facilities, and contact info.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "tagline": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "address": { "type": "string", "minLength": 5, "maxLength": 300 },
+        "city": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "phone": { "type": "string", "minLength": 7, "maxLength": 24 },
+        "whatsappNumber": { "type": "string", "minLength": 7, "maxLength": 24 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "capacityMin": { "type": "integer" },
+        "capacityMax": { "type": "integer" },
+        "parkingCapacity": { "type": "integer" },
+        "description": { "type": "string", "minLength": 10, "maxLength": 2000 },
+        "facilities": { "type": "array" },
+        "operatingHours": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "tagline", "address", "city", "phone", "whatsappNumber", "capacityMin", "capacityMax", "description", "facilities", "updatedBy", "updatedAt"]
+    },
+    "HallPackage": {
+      "title": "HallPackage",
+      "description": "Banquet catering & venue rental package.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "category": { "type": "string", "enum": ["Wedding", "Reception", "Corporate", "Engagement", "Birthday", "All Events"] },
+        "pricePerPlate": { "type": "number" },
+        "hallRentalFee": { "type": "number" },
+        "minGuests": { "type": "integer" },
+        "maxGuests": { "type": "integer" },
+        "description": { "type": "string", "minLength": 5, "maxLength": 1000 },
+        "inclusions": { "type": "array" },
+        "menuHighlights": { "type": "array" },
+        "pdfUrl": { "type": "string", "maxLength": 500 },
+        "isActive": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "category", "pricePerPlate", "hallRentalFee", "minGuests", "maxGuests", "description", "inclusions", "isActive", "updatedAt"]
+    },
+    "MediaAsset": {
+      "title": "MediaAsset",
+      "description": "Hall photograph, video, menu PDF, or brochure.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "type": { "type": "string", "enum": ["photo", "video", "pdf"] },
+        "category": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "url": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "caption": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "type", "category", "url", "createdAt"]
+    },
+    "CalendarSlot": {
+      "title": "CalendarSlot",
+      "description": "Public date availability state without customer PII.",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "maxLength": 10 },
+        "status": { "type": "string", "enum": ["Available", "Tentative Hold", "Booked", "Blocked"] },
+        "slotType": { "type": "string", "enum": ["Full Day", "Day", "Evening"] },
+        "note": { "type": "string", "maxLength": 200 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["date", "status", "slotType", "updatedAt"]
+    },
+    "CustomerLead": {
+      "title": "CustomerLead",
+      "description": "Customer enquiry and sales lead record.",
+      "type": "object",
+      "properties": {
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 6, "maxLength": 24 },
+        "email": { "type": "string", "maxLength": 160 },
+        "eventType": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "preferredDate": { "type": "string", "maxLength": 20 },
+        "guestCount": { "type": "integer" },
+        "source": { "type": "string", "enum": ["Voice Agent", "WhatsApp", "Direct Call", "Walk-in", "Website"] },
+        "language": { "type": "string", "enum": ["Hindi", "Hinglish", "English"] },
+        "status": { "type": "string", "enum": ["New", "Contacted", "Visit Scheduled", "Negotiation", "Converted", "Lost"] },
+        "notes": { "type": "string", "maxLength": 1500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["customerName", "phone", "eventType", "source", "status", "createdAt", "updatedAt"]
+    },
+    "HallBooking": {
+      "title": "HallBooking",
+      "description": "Banquet hall booking record with strict status and payment tracking.",
+      "type": "object",
+      "properties": {
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 6, "maxLength": 24 },
+        "eventType": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "eventDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "maxLength": 10 },
+        "slotType": { "type": "string", "enum": ["Full Day", "Day", "Evening"] },
+        "guestCount": { "type": "integer" },
+        "packageId": { "type": "string", "maxLength": 128 },
+        "packageName": { "type": "string", "maxLength": 120 },
+        "pricePerPlate": { "type": "number" },
+        "totalEstimate": { "type": "number" },
+        "advancePaid": { "type": "number" },
+        "paymentStatus": { "type": "string", "enum": ["Unpaid", "Partial Advance", "Paid in Full", "Refunded"] },
+        "status": { "type": "string", "enum": ["New Enquiry", "Tentative Hold", "Pending Advance", "Confirmed", "Cancelled"] },
+        "specialRequests": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["customerName", "phone", "eventType", "eventDate", "slotType", "guestCount", "totalEstimate", "advancePaid", "paymentStatus", "status", "createdAt", "updatedAt"]
+    },
+    "SiteVisit": {
+      "title": "SiteVisit",
+      "description": "Scheduled hall tour appointment.",
+      "type": "object",
+      "properties": {
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 6, "maxLength": 24 },
+        "visitDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "maxLength": 10 },
+        "visitTime": { "type": "string", "minLength": 2, "maxLength": 30 },
+        "eventType": { "type": "string", "maxLength": 80 },
+        "status": { "type": "string", "enum": ["Scheduled", "Completed", "Rescheduled", "Cancelled"] },
+        "notes": { "type": "string", "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["customerName", "phone", "visitDate", "visitTime", "status", "createdAt", "updatedAt"]
+    },
+    "VoiceSession": {
+      "title": "VoiceSession",
+      "description": "AI Voice Agent conversation transcript, summary, and tool actions.",
+      "type": "object",
+      "properties": {
+        "customerName": { "type": "string", "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 24 },
+        "language": { "type": "string", "enum": ["Hindi", "Hinglish", "English"] },
+        "durationSeconds": { "type": "integer" },
+        "summary": { "type": "string", "minLength": 2, "maxLength": 2000 },
+        "outcome": { "type": "string", "maxLength": 120 },
+        "transcript": { "type": "array" },
+        "actionsTaken": { "type": "array" },
+        "transferredToHuman": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["language", "durationSeconds", "summary", "outcome", "transcript", "actionsTaken", "transferredToHuman", "createdAt"]
+    },
+    "FollowUp": {
+      "title": "FollowUp",
+      "description": "Scheduled follow-up reminder for lead or booking.",
+      "type": "object",
+      "properties": {
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 6, "maxLength": 24 },
+        "dueDate": { "type": "string", "maxLength": 30 },
+        "channel": { "type": "string", "enum": ["WhatsApp", "Call", "Email"] },
+        "message": { "type": "string", "minLength": 2, "maxLength": 800 },
+        "status": { "type": "string", "enum": ["Pending", "Sent", "Completed", "Cancelled"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["customerName", "phone", "dueDate", "channel", "message", "status", "createdAt", "updatedAt"]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Immutable CRM and AI action audit log.",
+      "type": "object",
+      "properties": {
+        "actor": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "action": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "entityType": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "entityId": { "type": "string", "maxLength": 128 },
+        "details": { "type": "string", "minLength": 2, "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actor", "action", "entityType", "details", "createdAt"]
+    },
+    "AdminSettings": {
+      "title": "AdminSettings",
+      "description": "WhatsApp, n8n, and AI Voice Agent configuration.",
+      "type": "object",
+      "properties": {
+        "whatsappDisplayNumber": { "type": "string", "maxLength": 24 },
+        "n8nWebhookUrl": { "type": "string", "maxLength": 500 },
+        "aiPersonaName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "aiVoiceName": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "defaultLanguage": { "type": "string", "enum": ["Hinglish", "Hindi", "English"] },
+        "autoSendBrochure": { "type": "boolean" },
+        "notifyAdminOnEnquiry": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["aiPersonaName", "aiVoiceName", "defaultLanguage", "autoSendBrochure", "notifyAdminOnEnquiry", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized admin accounts."
+    },
+    "/hall_profile/{hallId}": {
+      "schema": { "$ref": "#/entities/HallProfile" },
+      "description": "Single banquet hall profile and amenities."
+    },
+    "/packages/{packageId}": {
+      "schema": { "$ref": "#/entities/HallPackage" },
+      "description": "Banquet packages and per-plate pricing."
+    },
+    "/media_library/{mediaId}": {
+      "schema": { "$ref": "#/entities/MediaAsset" },
+      "description": "Hall photos, videos, and downloadable brochure/menu PDFs."
+    },
+    "/availability_calendar/{dateKey}": {
+      "schema": { "$ref": "#/entities/CalendarSlot" },
+      "description": "Non-PII calendar date availability."
+    },
+    "/leads/{leadId}": {
+      "schema": { "$ref": "#/entities/CustomerLead" },
+      "description": "Customer leads and enquiries (PII protected)."
+    },
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/HallBooking" },
+      "description": "Banquet hall bookings and payment statuses (PII protected)."
+    },
+    "/site_visits/{visitId}": {
+      "schema": { "$ref": "#/entities/SiteVisit" },
+      "description": "Scheduled hall tour appointments (PII protected)."
+    },
+    "/voice_sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/VoiceSession" },
+      "description": "AI Voice Agent transcripts and action summaries (PII protected)."
+    },
+    "/follow_ups/{followUpId}": {
+      "schema": { "$ref": "#/entities/FollowUp" },
+      "description": "Automated and manual follow-up reminders (PII protected)."
+    },
+    "/activity_logs/{logId}": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "Append-only activity logs."
+    },
+    "/admin_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/AdminSettings" },
+      "description": "WhatsApp, n8n, and AI Voice Agent configuration."
+    }
+  }
+}

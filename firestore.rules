@@ -1,0 +1,361 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == 'arunkumarwebix88@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidStringList(listVal, maxItems) {
+      return listVal is list && listVal.size() <= maxItems && (
+        listVal.size() == 0 || (listVal[0] is string && listVal[0].size() <= 240)
+      );
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'createdAt']) &&
+        isValidId(data.uid) &&
+        isValidString(data.email, 3, 200) &&
+        isValidString(data.displayName, 1, 120) &&
+        data.role in ['admin', 'manager'] &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidHallProfile(data) {
+      return data.keys().hasAll(['name', 'tagline', 'address', 'city', 'phone', 'whatsappNumber', 'capacityMin', 'capacityMax', 'description', 'facilities', 'updatedBy', 'updatedAt']) &&
+        data.keys().hasOnly(['name', 'tagline', 'address', 'city', 'phone', 'whatsappNumber', 'email', 'capacityMin', 'capacityMax', 'parkingCapacity', 'description', 'facilities', 'operatingHours', 'updatedBy', 'updatedAt']) &&
+        isValidString(data.name, 2, 120) &&
+        isValidString(data.tagline, 2, 200) &&
+        isValidString(data.address, 5, 300) &&
+        isValidString(data.city, 2, 100) &&
+        isValidString(data.phone, 7, 24) &&
+        isValidString(data.whatsappNumber, 7, 24) &&
+        (!('email' in data) || isValidString(data.email, 3, 160)) &&
+        data.capacityMin is int && data.capacityMin >= 1 && data.capacityMin <= 50000 &&
+        data.capacityMax is int && data.capacityMax >= data.capacityMin && data.capacityMax <= 50000 &&
+        (!('parkingCapacity' in data) || (data.parkingCapacity is int && data.parkingCapacity >= 0 && data.parkingCapacity <= 10000)) &&
+        isValidString(data.description, 10, 2000) &&
+        isValidStringList(data.facilities, 30) &&
+        (!('operatingHours' in data) || isValidString(data.operatingHours, 3, 120)) &&
+        isValidId(data.updatedBy) &&
+        data.updatedBy == request.auth.uid &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidHallPackage(data) {
+      return data.keys().hasAll(['name', 'category', 'pricePerPlate', 'hallRentalFee', 'minGuests', 'maxGuests', 'description', 'inclusions', 'isActive', 'updatedAt']) &&
+        data.keys().hasOnly(['name', 'category', 'pricePerPlate', 'hallRentalFee', 'minGuests', 'maxGuests', 'description', 'inclusions', 'menuHighlights', 'pdfUrl', 'isActive', 'updatedAt']) &&
+        isValidString(data.name, 2, 120) &&
+        data.category in ['Wedding', 'Reception', 'Corporate', 'Engagement', 'Birthday', 'All Events'] &&
+        data.pricePerPlate is number && data.pricePerPlate >= 0 && data.pricePerPlate <= 100000 &&
+        data.hallRentalFee is number && data.hallRentalFee >= 0 && data.hallRentalFee <= 10000000 &&
+        data.minGuests is int && data.minGuests >= 1 && data.minGuests <= 50000 &&
+        data.maxGuests is int && data.maxGuests >= data.minGuests && data.maxGuests <= 50000 &&
+        isValidString(data.description, 5, 1000) &&
+        isValidStringList(data.inclusions, 30) &&
+        (!('menuHighlights' in data) || isValidStringList(data.menuHighlights, 40)) &&
+        (!('pdfUrl' in data) || isValidString(data.pdfUrl, 0, 500)) &&
+        data.isActive is bool &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMediaAsset(data) {
+      return data.keys().hasAll(['title', 'type', 'category', 'url', 'createdAt']) &&
+        data.keys().hasOnly(['title', 'type', 'category', 'url', 'caption', 'createdAt']) &&
+        isValidString(data.title, 2, 140) &&
+        data.type in ['photo', 'video', 'pdf'] &&
+        isValidString(data.category, 2, 60) &&
+        isValidString(data.url, 1, 600) &&
+        (!('caption' in data) || isValidString(data.caption, 0, 400)) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidCalendarSlot(data) {
+      return data.keys().hasAll(['date', 'status', 'slotType', 'updatedAt']) &&
+        data.keys().hasOnly(['date', 'status', 'slotType', 'note', 'updatedAt']) &&
+        isValidString(data.date, 10, 10) &&
+        data.date.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+        data.status in ['Available', 'Tentative Hold', 'Booked', 'Blocked'] &&
+        data.slotType in ['Full Day', 'Day', 'Evening'] &&
+        (!('note' in data) || isValidString(data.note, 0, 200)) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCustomerLead(data) {
+      return data.keys().hasAll(['customerName', 'phone', 'eventType', 'source', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['customerName', 'phone', 'email', 'eventType', 'preferredDate', 'guestCount', 'source', 'language', 'status', 'notes', 'createdAt', 'updatedAt']) &&
+        isValidString(data.customerName, 1, 120) &&
+        isValidString(data.phone, 6, 24) &&
+        (!('email' in data) || isValidString(data.email, 0, 160)) &&
+        isValidString(data.eventType, 2, 80) &&
+        (!('preferredDate' in data) || isValidString(data.preferredDate, 0, 20)) &&
+        (!('guestCount' in data) || (data.guestCount is int && data.guestCount >= 0 && data.guestCount <= 50000)) &&
+        data.source in ['Voice Agent', 'WhatsApp', 'Direct Call', 'Walk-in', 'Website'] &&
+        (!('language' in data) || data.language in ['Hindi', 'Hinglish', 'English']) &&
+        data.status in ['New', 'Contacted', 'Visit Scheduled', 'Negotiation', 'Converted', 'Lost'] &&
+        (!('notes' in data) || isValidString(data.notes, 0, 1500)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidHallBooking(data) {
+      return data.keys().hasAll(['customerName', 'phone', 'eventType', 'eventDate', 'slotType', 'guestCount', 'totalEstimate', 'advancePaid', 'paymentStatus', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['customerName', 'phone', 'eventType', 'eventDate', 'slotType', 'guestCount', 'packageId', 'packageName', 'pricePerPlate', 'totalEstimate', 'advancePaid', 'paymentStatus', 'status', 'specialRequests', 'createdAt', 'updatedAt']) &&
+        isValidString(data.customerName, 1, 120) &&
+        isValidString(data.phone, 6, 24) &&
+        isValidString(data.eventType, 2, 80) &&
+        isValidString(data.eventDate, 10, 10) &&
+        data.eventDate.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+        data.slotType in ['Full Day', 'Day', 'Evening'] &&
+        data.guestCount is int && data.guestCount >= 1 && data.guestCount <= 50000 &&
+        (!('packageId' in data) || isValidString(data.packageId, 0, 128)) &&
+        (!('packageName' in data) || isValidString(data.packageName, 0, 120)) &&
+        (!('pricePerPlate' in data) || (data.pricePerPlate is number && data.pricePerPlate >= 0 && data.pricePerPlate <= 100000)) &&
+        data.totalEstimate is number && data.totalEstimate >= 0 && data.totalEstimate <= 100000000 &&
+        data.advancePaid is number && data.advancePaid >= 0 && data.advancePaid <= 100000000 &&
+        data.paymentStatus in ['Unpaid', 'Partial Advance', 'Paid in Full', 'Refunded'] &&
+        data.status in ['New Enquiry', 'Tentative Hold', 'Pending Advance', 'Confirmed', 'Cancelled'] &&
+        (!('specialRequests' in data) || isValidString(data.specialRequests, 0, 1000)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSiteVisit(data) {
+      return data.keys().hasAll(['customerName', 'phone', 'visitDate', 'visitTime', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['customerName', 'phone', 'visitDate', 'visitTime', 'eventType', 'status', 'notes', 'createdAt', 'updatedAt']) &&
+        isValidString(data.customerName, 1, 120) &&
+        isValidString(data.phone, 6, 24) &&
+        isValidString(data.visitDate, 10, 10) &&
+        data.visitDate.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+        isValidString(data.visitTime, 2, 30) &&
+        (!('eventType' in data) || isValidString(data.eventType, 0, 80)) &&
+        data.status in ['Scheduled', 'Completed', 'Rescheduled', 'Cancelled'] &&
+        (!('notes' in data) || isValidString(data.notes, 0, 600)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidVoiceSession(data) {
+      return data.keys().hasAll(['language', 'durationSeconds', 'summary', 'outcome', 'transcript', 'actionsTaken', 'transferredToHuman', 'createdAt']) &&
+        data.keys().hasOnly(['customerName', 'phone', 'language', 'durationSeconds', 'summary', 'outcome', 'transcript', 'actionsTaken', 'transferredToHuman', 'createdAt']) &&
+        (!('customerName' in data) || isValidString(data.customerName, 0, 120)) &&
+        (!('phone' in data) || isValidString(data.phone, 0, 24)) &&
+        data.language in ['Hindi', 'Hinglish', 'English'] &&
+        data.durationSeconds is int && data.durationSeconds >= 0 && data.durationSeconds <= 86400 &&
+        isValidString(data.summary, 2, 2000) &&
+        isValidString(data.outcome, 1, 120) &&
+        data.transcript is list && data.transcript.size() <= 150 &&
+        isValidStringList(data.actionsTaken, 30) &&
+        data.transferredToHuman is bool &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidFollowUp(data) {
+      return data.keys().hasAll(['customerName', 'phone', 'dueDate', 'channel', 'message', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['customerName', 'phone', 'dueDate', 'channel', 'message', 'status', 'createdAt', 'updatedAt']) &&
+        isValidString(data.customerName, 1, 120) &&
+        isValidString(data.phone, 6, 24) &&
+        isValidString(data.dueDate, 4, 30) &&
+        data.channel in ['WhatsApp', 'Call', 'Email'] &&
+        isValidString(data.message, 2, 800) &&
+        data.status in ['Pending', 'Sent', 'Completed', 'Cancelled'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidActivityLog(data) {
+      return data.keys().hasAll(['actor', 'action', 'entityType', 'details', 'createdAt']) &&
+        data.keys().hasOnly(['actor', 'action', 'entityType', 'entityId', 'details', 'createdAt']) &&
+        isValidString(data.actor, 1, 120) &&
+        isValidString(data.action, 2, 120) &&
+        isValidString(data.entityType, 2, 60) &&
+        (!('entityId' in data) || isValidString(data.entityId, 0, 128)) &&
+        isValidString(data.details, 2, 1000) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidAdminSettings(data) {
+      return data.keys().hasAll(['aiPersonaName', 'aiVoiceName', 'defaultLanguage', 'autoSendBrochure', 'notifyAdminOnEnquiry', 'updatedAt']) &&
+        data.keys().hasOnly(['whatsappDisplayNumber', 'n8nWebhookUrl', 'aiPersonaName', 'aiVoiceName', 'defaultLanguage', 'autoSendBrochure', 'notifyAdminOnEnquiry', 'updatedAt']) &&
+        (!('whatsappDisplayNumber' in data) || isValidString(data.whatsappDisplayNumber, 0, 24)) &&
+        (!('n8nWebhookUrl' in data) || isValidString(data.n8nWebhookUrl, 0, 500)) &&
+        isValidString(data.aiPersonaName, 2, 80) &&
+        isValidString(data.aiVoiceName, 2, 60) &&
+        data.defaultLanguage in ['Hinglish', 'Hindi', 'English'] &&
+        data.autoSendBrochure is bool &&
+        data.notifyAdminOnEnquiry is bool &&
+        data.updatedAt is timestamp;
+    }
+
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && (request.auth.uid == adminId || isAdmin()) && isValidId(adminId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(adminId) && isValidAdminUser(incoming()) && incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(adminId) && isValidAdminUser(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role']);
+      allow delete: if isAdmin() && isValidId(adminId) && adminId != request.auth.uid;
+    }
+
+    match /hall_profile/{hallId} {
+      allow get: if isValidId(hallId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(hallId) && isValidHallProfile(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(hallId) && isValidHallProfile(incoming()) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'tagline', 'address', 'city', 'phone', 'whatsappNumber', 'email',
+          'capacityMin', 'capacityMax', 'parkingCapacity', 'description', 'facilities',
+          'operatingHours', 'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /packages/{packageId} {
+      allow get: if isValidId(packageId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(packageId) && isValidHallPackage(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(packageId) && isValidHallPackage(incoming()) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'category', 'pricePerPlate', 'hallRentalFee', 'minGuests', 'maxGuests',
+          'description', 'inclusions', 'menuHighlights', 'pdfUrl', 'isActive', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(packageId);
+    }
+
+    match /media_library/{mediaId} {
+      allow get: if isValidId(mediaId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(mediaId) && isValidMediaAsset(incoming()) && incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(mediaId) && isValidMediaAsset(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'type', 'category', 'url', 'caption']);
+      allow delete: if isAdmin() && isValidId(mediaId);
+    }
+
+    match /availability_calendar/{dateKey} {
+      allow get: if isValidId(dateKey);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(dateKey) && isValidCalendarSlot(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(dateKey) && isValidCalendarSlot(incoming()) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['date', 'status', 'slotType', 'note', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(dateKey);
+    }
+
+    match /leads/{leadId} {
+      allow get: if isAdmin() && isValidId(leadId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(leadId) && isValidCustomerLead(incoming()) &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(leadId) && isValidCustomerLead(incoming()) &&
+        incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'customerName', 'phone', 'email', 'eventType', 'preferredDate', 'guestCount',
+          'source', 'language', 'status', 'notes', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(leadId);
+    }
+
+    match /bookings/{bookingId} {
+      allow get: if isAdmin() && isValidId(bookingId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(bookingId) && isValidHallBooking(incoming()) &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(bookingId) && isValidHallBooking(incoming()) &&
+        incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'customerName', 'phone', 'eventType', 'eventDate', 'slotType', 'guestCount',
+          'packageId', 'packageName', 'pricePerPlate', 'totalEstimate', 'advancePaid',
+          'paymentStatus', 'status', 'specialRequests', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(bookingId);
+    }
+
+    match /site_visits/{visitId} {
+      allow get: if isAdmin() && isValidId(visitId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(visitId) && isValidSiteVisit(incoming()) &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(visitId) && isValidSiteVisit(incoming()) &&
+        incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'customerName', 'phone', 'visitDate', 'visitTime', 'eventType', 'status', 'notes', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(visitId);
+    }
+
+    match /voice_sessions/{sessionId} {
+      allow get: if isAdmin() && isValidId(sessionId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(sessionId) && isValidVoiceSession(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(sessionId);
+    }
+
+    match /follow_ups/{followUpId} {
+      allow get: if isAdmin() && isValidId(followUpId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(followUpId) && isValidFollowUp(incoming()) &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(followUpId) && isValidFollowUp(incoming()) &&
+        incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'customerName', 'phone', 'dueDate', 'channel', 'message', 'status', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(followUpId);
+    }
+
+    match /activity_logs/{logId} {
+      allow get: if isAdmin() && isValidId(logId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(logId) && isValidActivityLog(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    match /admin_settings/{settingId} {
+      allow get: if isAdmin() && isValidId(settingId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(settingId) && isValidAdminSettings(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(settingId) && isValidAdminSettings(incoming()) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'whatsappDisplayNumber', 'n8nWebhookUrl', 'aiPersonaName', 'aiVoiceName',
+          'defaultLanguage', 'autoSendBrochure', 'notifyAdminOnEnquiry', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+  }
+}

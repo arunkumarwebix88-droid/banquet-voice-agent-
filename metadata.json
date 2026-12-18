@@ -1,0 +1,6 @@
+{
+  "name": "Imperial Crown Banquet AI",
+  "description": "AI Banquet Hall Booking & Sales Executive with real-time Hindi/Hinglish/English Voice Agent, Booking CRM, Availability Calendar, and WhatsApp + n8n automation.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
